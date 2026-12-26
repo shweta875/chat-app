@@ -12,26 +12,36 @@ const io = new Server(server, {
   },
 });
 
-export function getReceiverSocketId(userId) {
-  return userSocketMap[userId];
+export function getReceiverRoom(userId) {
+  return userSocketMap.has(userId) ? userId : undefined;
 }
 
-// used to store online users
-const userSocketMap = {}; // {userId: socketId}
+const userSocketMap = new Map();
 
 io.on("connection", (socket) => {
   console.log("A user connected", socket.id);
 
-  const userId = socket.handshake.query.userId;
-  if (userId) userSocketMap[userId] = socket.id;
+  const userId = socket.handshake.query.userId?.toString();
+  if (userId) {
+    socket.join(userId);
 
-  // io.emit() is used to send events to all the connected clients
-  io.emit("getOnlineUsers", Object.keys(userSocketMap));
+    const userSockets = userSocketMap.get(userId) ?? new Set();
+    userSockets.add(socket.id);
+    userSocketMap.set(userId, userSockets);
+  }
+
+  io.emit("getOnlineUsers", [...userSocketMap.keys()]);
 
   socket.on("disconnect", () => {
     console.log("A user disconnected", socket.id);
-    delete userSocketMap[userId];
-    io.emit("getOnlineUsers", Object.keys(userSocketMap));
+    if (userId) {
+      const userSockets = userSocketMap.get(userId);
+      userSockets?.delete(socket.id);
+
+      if (userSockets?.size === 0) userSocketMap.delete(userId);
+    }
+
+    io.emit("getOnlineUsers", [...userSocketMap.keys()]);
   });
 });
 
