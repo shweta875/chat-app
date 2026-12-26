@@ -49,11 +49,8 @@ const ChatContainer = () => {
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((message) => {
-          const sender = typeof message.senderId === "object" ? message.senderId : null;
-          const senderId = sender?._id ?? message.senderId;
+          const senderId = message.senderId?._id ?? message.senderId;
           const isOwnMessage = String(senderId) === String(authUser._id);
-          const senderProfilePic = sender?.profilePic ??
-            (isOwnMessage ? authUser.profilePic : selectedUser.profilePic);
 
           return (
             <div
@@ -64,7 +61,11 @@ const ChatContainer = () => {
               <div className=" chat-image avatar">
                 <div className="size-10 rounded-full border">
                   <img
-                    src={senderProfilePic || "/avatar.png"}
+                    src={
+                      isOwnMessage
+                        ? authUser.profilePic || "/avatar.png"
+                        : selectedUser.profilePic || "/avatar.png"
+                    }
                     alt="profile pic"
                   />
                 </div>
