@@ -26,7 +26,7 @@ export const getMessages = async (req, res) => {
         { senderId: myId, receiverId: userToChatId },
         { senderId: userToChatId, receiverId: myId },
       ],
-    });
+    }).populate("senderId", "profilePic");
 
     res.status(200).json(messages);
   } catch (error) {
@@ -56,6 +56,7 @@ export const sendMessage = async (req, res) => {
     });
 
     await newMessage.save();
+    await newMessage.populate("senderId", "profilePic");
 
     const receiverSocketId = getReceiverSocketId(receiverId);
     if (receiverSocketId) {
